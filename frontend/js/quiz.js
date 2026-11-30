@@ -261,8 +261,32 @@ if (modeModification) {
     document.querySelector('.carte-creation > p').textContent =
         'Changez le titre, les questions ou les réponses, puis enregistrez.';
     boutonPublier.textContent = 'Enregistrer les modifications'
+    verrouillerQuiz();
     chargerQuizAModifier();
 }
+
+// Cacher le quiz aux étudiants pendant la modification
+async function verrouillerQuiz() {
+    try {
+        await fetch(`/api/quiz/${quizId}/verrouiller`, { method: 'PATCH' });
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+// Rendre le quiz aux étudiants quand on quitte la page (keepalive : la demande part même si la page se ferme)
+window.addEventListener('pagehide', () => {
+    if (modeModification) {
+        fetch(`/api/quiz/${quizId}/deverrouiller`, { method: 'PATCH', keepalive: true });
+    }
+});
+
+// Revenir sur la page avec le bouton Précédent : on cache le quiz de nouveau
+window.addEventListener('pageshow', (evenement) => {
+    if (modeModification && evenement.persisted) {
+        verrouillerQuiz();
+    }
+});
 
 // Aller chercher le quiz (titre, questions, réponses) et le mettre dans la page
 async function chargerQuizAModifier() {
@@ -425,4 +449,3 @@ async function enregistrerFormulaire(publier) {
 boutonPublier.addEventListener('click', () => {
     enregistrerFormulaire(false);
 });
-

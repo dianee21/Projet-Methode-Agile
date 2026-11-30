@@ -1,4 +1,4 @@
-const { findQuizzesByEnseignant, publishQuiz, updateQuiz, deleteQuiz } = require('../models/quizModel');
+const { findQuizzesByEnseignant, publishQuiz, updateQuiz, deleteQuiz, lockQuiz, unlockQuiz } = require('../models/quizModel');
 const { validateQuestion } = require('../validators/questionValidator');
 
 // récupérer la liste des quiz de l'enseignant connecté
@@ -102,4 +102,40 @@ async function supprimerQuiz(req, res, next) {
     }
 }
 
-module.exports = { getMesQuiz, publierQuiz, modifierQuiz, supprimerQuiz };
+// cacher un quiz aux étudiants pendant que l'enseignant le modifie (page Modifier ouverte)
+async function verrouillerQuiz(req, res, next) {
+    try {
+        const quizId = lireQuizId(req);
+        if (quizId === null) {
+            return res.status(400).json({ message: 'Identifiant du quiz invalide.' });
+        }
+
+        const verrouille = await lockQuiz(quizId, req.session.userId);
+        if (!verrouille) {
+            return res.status(404).json({ message: 'Quiz introuvable.' });
+        }
+        return res.status(200).json({ message: 'Quiz en modification.' });
+    } catch (error) {
+        next(error);
+    }
+}
+
+// rendre un quiz aux étudiants quand l'enseignant quitte la page Modifier sans enregistrer
+async function deverrouillerQuiz(req, res, next) {
+    try {
+        const quizId = lireQuizId(req);
+        if (quizId === null) {
+            return res.status(400).json({ message: 'Identifiant du quiz invalide.' });
+        }
+
+        const deverrouille = await unlockQuiz(quizId, req.session.userId);
+        if (!deverrouille) {
+            return res.status(404).json({ message: 'Quiz introuvable.' });
+        }
+        return res.status(200).json({ message: 'Quiz disponible.' });
+    } catch (error) {
+        next(error);
+    }
+}
+
+module.exports = { getMesQuiz, publierQuiz, modifierQuiz, supprimerQuiz, verrouillerQuiz, deverrouillerQuiz };
