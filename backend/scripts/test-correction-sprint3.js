@@ -1,0 +1,55 @@
+// Sprint 3 (correction) : teste qu'un quiz déjà fait par un étudiant peut encore être modifié et supprimé, puis delete
+// Exécution : node scripts/test-correction-sprint3.js
+const pool = require('../config/db');
+const quizModel = require('../models/quizModel');
+const soumissionModel = require('../models/soumissionModel');
+
+let reussis = 0;
+let echoues = 0;
+function verifier(nom, ok) {
+  if (ok) { reussis++; console.log('✔', nom); } else { echoues++; console.log('✖', nom); }
+}
+
+const VRAI_FAUX = [
+  { texte: 'Vrai', est_correcte: false },
+  { texte: 'Faux', est_correcte: true },
+];
+
+(async () => {
+  let quizId = null;
+  try {
+    const [[farid]] = await pool.query("SELECT id FROM users WHERE nom_utilisateur = 'Farid'");
+    const [[etudiant]] = await pool.query("SELECT id FROM users WHERE role = 'etudiant' LIMIT 1");
+
+    // 1. Farid publie un quiz, un étudiant le fait
+    quizId = await quizModel.createQuiz(farid.id, 'Quiz test correction Sprint 3', null);
+    await quizModel.addQuestion(quizId, 'Le Scrum Master écrit tout le code.', 'vrai_faux', VRAI_FAUX);
+    await quizModel.publishQuiz(quizId, farid.id);
+    const [question] = await quizModel.findQuestionsForStudent(quizId);
+    await soumissionModel.enregistrerSoumission(etudiant.id, quizId, [
+      { questionId: question.id, reponseId: question.reponses[1].id },
+    ]);
+    const [[avant]] = await pool.query('SELECT COUNT(*) AS nb FROM soumissions WHERE quiz_id = ?', [quizId]);
+    verifier("la soumission de l'étudiant est enregistrée", avant.nb === 1);
+
+    // 2. Farid peut encore modifier le quiz
+    const modifie = await quizModel.updateQuiz(quizId, farid.id, 'Quiz test correction Sprint 3 (modifié)', null, [
+      { enonce: 'Un Sprint dure de 1 à 4 semaines.', type: 'vrai_faux', reponses: VRAI_FAUX },
+    ]);
+    verifier('Farid peut modifier un quiz déjà fait par un étudiant', modifie);
+
+    // 3. Farid peut encore supprimer le quiz, ses soumissions part avec
+    verifier('Farid peut supprimer un quiz déjà fait par un étudiant', await quizModel.deleteQuiz(quizId, farid.id));
+    const [[apres]] = await pool.query('SELECT COUNT(*) AS nb FROM soumissions WHERE quiz_id = ?', [quizId]);
+    verifier('les soumissions du quiz sont supprimées aussi', apres.nb === 0);
+    quizId = null;
+  } catch (err) {
+    echoues++;
+    console.log('✖ erreur :', err.message);
+  } finally {
+    if (quizId) await pool.query('DELETE FROM quiz WHERE id = ?', [quizId]);
+    console.log(`\n${reussis} réussi(s), ${echoues} échoué(s)`);
+    process.exitCode = echoues > 0 ? 1 : 0;
+    await pool.end();
+  }
+})();
