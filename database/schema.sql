@@ -28,11 +28,15 @@ SET NEW.date_modification_mdp = IF(NEW.mot_de_passe <> OLD.mot_de_passe, NOW(), 
 -- Sprint 3 : un nouveau quiz est en brouillon (caché aux étudiants)
 -- Base déjà créée ? Exécuter une fois dans phpMyAdmin (onglet SQL) :
 --   ALTER TABLE quiz ADD COLUMN statut ENUM('brouillon', 'publie') NOT NULL DEFAULT 'brouillon' AFTER description;
+-- Sprint 3 (correction) : date et heure où l'enseignant a ouvert « Modifier » (NULL = pas en modification)
+-- Pendant ce temps, le quiz est caché aux étudiants. Base déjà créée ? Exécuter une fois :
+--   ALTER TABLE quiz ADD COLUMN en_modification_depuis DATETIME NULL AFTER statut;
 CREATE TABLE IF NOT EXISTS quiz (
   id             INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   enseignant_id  INT UNSIGNED  NOT NULL,
   titre          VARCHAR(150)  NOT NULL,
   statut         ENUM('brouillon', 'publie') NOT NULL DEFAULT 'brouillon',
+  en_modification_depuis DATETIME NULL,
   description    TEXT          NULL,
   date_creation  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -101,4 +105,3 @@ CREATE TABLE IF NOT EXISTS reponses_etudiants (
   CONSTRAINT fk_reponses_etudiants_question FOREIGN KEY (question_id) REFERENCES questions (id) ON DELETE CASCADE,
   CONSTRAINT fk_reponses_etudiants_reponse FOREIGN KEY (reponse_id) REFERENCES reponses (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
- 
