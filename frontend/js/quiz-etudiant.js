@@ -47,7 +47,7 @@ async function chargerQuiz() {
         }
 
         if (reponse.status === 404) {
-            etatQuiz.textContent = "Ce quiz est introuvable ou n'est pas encore publié.";
+            etatQuiz.textContent = "Ce quiz est introuvable ou n'existe pas.";
             return;
         }
 
