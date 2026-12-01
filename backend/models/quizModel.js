@@ -117,7 +117,7 @@ async function publishQuiz(quizId, enseignantId) {
 async function updateQuiz(quizId, enseignantId, titre, description, questions) {
   if (!questions) {
     const [result] = await pool.execute(
-      'UPDATE quiz SET titre = ?, description = ? WHERE id = ? AND enseignant_id = ?',
+      'UPDATE quiz SET titre = ?, description = ?, en_modification_depuis = NULL WHERE id = ? AND enseignant_id = ?',
       [titre, description || null, quizId, enseignantId]
     );
     return result.affectedRows === 1;
@@ -130,7 +130,7 @@ async function updateQuiz(quizId, enseignantId, titre, description, questions) {
     await conn.beginTransaction();
 
     const [result] = await conn.execute(
-      'UPDATE quiz SET titre = ?, description = ? WHERE id = ? AND enseignant_id = ?',
+      'UPDATE quiz SET titre = ?, description = ?, en_modification_depuis = NULL WHERE id = ? AND enseignant_id = ?',
       [titre, description || null, quizId, enseignantId]
     );
     if (result.affectedRows !== 1) {
@@ -165,13 +165,37 @@ async function updateQuiz(quizId, enseignantId, titre, description, questions) {
   }
 }
 
+// Sprint 3 (correction) : un quiz est disponible pour l'étudiant s'il est publié ET pas en modification.
+// Si l'enseignant ferme la page sans enregistrer, le quiz redevient disponible après 30 minutes.
+const DISPONIBLE_ETUDIANT = `q.statut = 'publie'
+       AND (q.en_modification_depuis IS NULL OR q.en_modification_depuis < NOW() - INTERVAL 30 MINUTE)`;
+
+// Sprint 3 (correction) : l'enseignant ouvre « Modifier » -> le quiz est caché aux étudiants
+async function lockQuiz(quizId, enseignantId) {
+  const [result] = await pool.execute(
+    'UPDATE quiz SET en_modification_depuis = NOW() WHERE id = ? AND enseignant_id = ?',
+    [quizId, enseignantId]
+  );
+  return result.affectedRows === 1;
+}
+
+// Sprint 3 (correction) : l'enseignant quitte « Modifier » sans enregistrer -> le quiz redevient disponible
+// (s'il enregistre, updateQuiz le rend disponible aussi)
+async function unlockQuiz(quizId, enseignantId) {
+  const [result] = await pool.execute(
+    'UPDATE quiz SET en_modification_depuis = NULL WHERE id = ? AND enseignant_id = ?',
+    [quizId, enseignantId]
+  );
+  return result.affectedRows === 1;
+}
+
 // Sprint 3 : les étudiants voient seulement les quiz publiés (jamais les brouillons)
 async function findPublishedQuizzes() {
   const [rows] = await pool.execute(
     `SELECT q.id, q.titre, q.description, u.prenom AS enseignant
      FROM quiz q
      JOIN users u ON u.id = q.enseignant_id
-     WHERE q.statut = 'publie'
+     WHERE ${DISPONIBLE_ETUDIANT}
      ORDER BY q.date_creation DESC, q.id DESC`
   );
   return rows;
@@ -179,7 +203,7 @@ async function findPublishedQuizzes() {
 // Sprint 3 : un étudiant ouvre un quiz -> null s'il n'est pas publié (accès bloqué)
 async function findPublishedQuiz(quizId) {
   const [rows] = await pool.execute(
-    "SELECT id, titre, description FROM quiz WHERE id = ? AND statut = 'publie' LIMIT 1",
+    `SELECT q.id, q.titre, q.description FROM quiz q WHERE q.id = ? AND ${DISPONIBLE_ETUDIANT} LIMIT 1`,
     [quizId]
   );
   return rows[0] || null;
@@ -192,7 +216,7 @@ async function findQuestionsForStudent(quizId) {
      FROM questions qu
      JOIN quiz q ON q.id = qu.quiz_id
      LEFT JOIN reponses r ON r.question_id = qu.id
-     WHERE qu.quiz_id = ? AND q.statut = 'publie'
+     WHERE qu.quiz_id = ? AND ${DISPONIBLE_ETUDIANT}
      ORDER BY qu.id, r.id`,
     [quizId]
   );
@@ -223,5 +247,6 @@ async function deleteQuiz(quizId, enseignantId) {
 
 module.exports = {
   createQuiz, findQuizById, findQuizzesByEnseignant, verifierBonneReponse, addQuestion, findQuestionsByQuiz,
-    publishQuiz, deleteQuiz, findPublishedQuizzes, findPublishedQuiz, findQuestionsForStudent, updateQuiz, MAX_REPONSES
+    publishQuiz, deleteQuiz, findPublishedQuizzes, findPublishedQuiz, findQuestionsForStudent, updateQuiz,
+    lockQuiz, unlockQuiz, MAX_REPONSES
 };

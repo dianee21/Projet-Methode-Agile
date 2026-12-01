@@ -28,11 +28,15 @@ SET NEW.date_modification_mdp = IF(NEW.mot_de_passe <> OLD.mot_de_passe, NOW(), 
 -- Sprint 3 : un nouveau quiz est en brouillon (caché aux étudiants)
 -- Base déjà créée ? Exécuter une fois dans phpMyAdmin (onglet SQL) :
 --   ALTER TABLE quiz ADD COLUMN statut ENUM('brouillon', 'publie') NOT NULL DEFAULT 'brouillon' AFTER description;
+-- Sprint 3 (correction) : date et heure où l'enseignant a ouvert « Modifier » (NULL = pas en modification)
+-- Pendant ce temps, le quiz est caché aux étudiants. Base déjà créée ? Exécuter une fois :
+--   ALTER TABLE quiz ADD COLUMN en_modification_depuis DATETIME NULL AFTER statut;
 CREATE TABLE IF NOT EXISTS quiz (
   id             INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   enseignant_id  INT UNSIGNED  NOT NULL,
   titre          VARCHAR(150)  NOT NULL,
   statut         ENUM('brouillon', 'publie') NOT NULL DEFAULT 'brouillon',
+  en_modification_depuis DATETIME NULL,
   description    TEXT          NULL,
   date_creation  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -75,24 +79,29 @@ CREATE TABLE IF NOT EXISTS reponses (
 
 -- côté étudiant
 -- Table des soumissions des étudiants
-CREATE TABLE soumissions (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    etudiant_id INT UNSIGNED NOT NULL,
-    quiz_id INT UNSIGNED NOT NULL,
-    date_soumission DATETIME DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY (etudiant_id) REFERENCES users(id),
-    FOREIGN KEY (quiz_id) REFERENCES quiz(id)
-);
+-- Sprint 3 (correction) : ON DELETE CASCADE = si on supprime ou modifie un quiz, ses soumissions partent avec
+-- (avant, la base refusait de supprimer ou modifier un quiz déjà fait par un étudiant)
+-- Base déjà créée ? Exécuter une fois dans phpMyAdmin (onglet SQL) :
+--   DROP TABLE IF EXISTS reponses_etudiants, soumissions;
+--   puis les 2 CREATE TABLE ci-dessous
+CREATE TABLE IF NOT EXISTS soumissions (
+  id               INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  etudiant_id      INT UNSIGNED  NOT NULL,
+  quiz_id          INT UNSIGNED  NOT NULL,
+  date_soumission  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT fk_soumissions_etudiant FOREIGN KEY (etudiant_id) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_soumissions_quiz FOREIGN KEY (quiz_id) REFERENCES quiz (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
 -- Table des réponses soumises par les étudiants
-CREATE TABLE reponses_etudiants (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    soumission_id INT UNSIGNED NOT NULL,
-    question_id INT UNSIGNED NOT NULL,
-    reponse_id INT UNSIGNED NOT NULL,
-
-    FOREIGN KEY (soumission_id) REFERENCES soumissions(id),
-    FOREIGN KEY (question_id) REFERENCES questions(id),
-    FOREIGN KEY (reponse_id) REFERENCES reponses(id)
-);
+CREATE TABLE IF NOT EXISTS reponses_etudiants (
+  id               INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  soumission_id    INT UNSIGNED  NOT NULL,
+  question_id      INT UNSIGNED  NOT NULL,
+  reponse_id       INT UNSIGNED  NOT NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT fk_reponses_etudiants_soumission FOREIGN KEY (soumission_id) REFERENCES soumissions (id) ON DELETE CASCADE,
+  CONSTRAINT fk_reponses_etudiants_question FOREIGN KEY (question_id) REFERENCES questions (id) ON DELETE CASCADE,
+  CONSTRAINT fk_reponses_etudiants_reponse FOREIGN KEY (reponse_id) REFERENCES reponses (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
