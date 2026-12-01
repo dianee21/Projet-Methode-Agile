@@ -190,16 +190,22 @@ async function unlockQuiz(quizId, enseignantId) {
 }
 
 // Sprint 3 : les étudiants voient seulement les quiz publiés (jamais les brouillons)
-async function findPublishedQuizzes() {
+async function findPublishedQuizzes(etudiantId) {
   const [rows] = await pool.execute(
     `SELECT q.id, q.titre, q.description, u.prenom AS enseignant
      FROM quiz q
      JOIN users u ON u.id = q.enseignant_id
      WHERE ${DISPONIBLE_ETUDIANT}
-     ORDER BY q.date_creation DESC, q.id DESC`
+       AND NOT EXISTS (
+         SELECT 1 FROM soumissions s
+         WHERE s.quiz_id = q.id AND s.etudiant_id = ?
+       )
+     ORDER BY q.date_creation DESC, q.id DESC`,
+    [etudiantId]
   );
   return rows;
 }
+
 // Sprint 3 : un étudiant ouvre un quiz -> null s'il n'est pas publié (accès bloqué)
 async function findPublishedQuiz(quizId) {
   const [rows] = await pool.execute(

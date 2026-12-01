@@ -14,7 +14,7 @@ function readQuizId(req, res) {
 // J'envoie à l'étudiant seulement les quiz publiés.
 async function listerQuizPublies(req, res, next) {
   try {
-    const quiz = await quizModel.findPublishedQuizzes();
+    const quiz = await quizModel.findPublishedQuizzes(req.session.userId);
     return res.json({ quiz });
   } catch (error) {
     return next(error);

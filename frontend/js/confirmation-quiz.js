@@ -14,8 +14,9 @@ if (!texte) {
         if (typeof data.titre !== 'string' || !Number.isInteger(data.nombreQuestions) || data.nombreQuestions < 1) {
             throw new Error('Confirmation invalide');
         }
-        titre.textContent = 'Quiz terminé';
-        details.textContent = 'Vous avez répondu aux ' + data.nombreQuestions + ' question(s) du quiz « ' + data.titre + ' ».';
+        const mot = data.nombreQuestions === 1 ? 'question' : 'questions';
+        titre.textContent = 'Bravo, quiz terminé !';
+        details.textContent = 'Vous avez répondu à ' + data.nombreQuestions + ' ' + mot + ' du quiz « ' + data.titre + ' ».';
     } catch (error) {
         titre.textContent = 'Confirmation indisponible';
         details.textContent = 'Les informations de confirmation sont invalides.';
