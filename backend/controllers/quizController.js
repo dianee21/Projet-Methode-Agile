@@ -1,4 +1,4 @@
-const { findQuizzesByEnseignant, publishQuiz, updateQuiz, deleteQuiz, lockQuiz, unlockQuiz } = require('../models/quizModel');
+const { findQuizzesByEnseignant, publishQuiz, unpublishQuiz, updateQuiz, deleteQuiz, lockQuiz, unlockQuiz } = require('../models/quizModel');
 const { validateQuestion } = require('../validators/questionValidator');
 
 // récupérer la liste des quiz de l'enseignant connecté
@@ -27,6 +27,34 @@ async function publierQuiz(req, res, next) {
             });
         }
         return res.status(200).json({ message: 'Quiz publié.' });
+    } catch (error) {
+        next(error);
+    }
+}
+
+// Retirer la publication d'un quiz de l'enseignant connecté
+async function retirerPublicationQuiz(req, res, next) {
+    try {
+        const quizId = lireQuizId(req);
+
+        if (quizId === null) {
+            return res.status(400).json({
+                message: 'Identifiant du quiz invalide.'
+            });
+        }
+
+        const retire = await unpublishQuiz(quizId, req.session.userId);
+
+        if (!retire) {
+            return res.status(400).json({
+                message: 'Impossible de retirer la publication de ce quiz.'
+            });
+        }
+
+        return res.status(200).json({
+            message: 'Publication retirée avec succès.'
+        });
+
     } catch (error) {
         next(error);
     }
@@ -138,4 +166,4 @@ async function deverrouillerQuiz(req, res, next) {
     }
 }
 
-module.exports = { getMesQuiz, publierQuiz, modifierQuiz, supprimerQuiz, verrouillerQuiz, deverrouillerQuiz };
+module.exports = { getMesQuiz, publierQuiz, retirerPublicationQuiz, modifierQuiz, supprimerQuiz, verrouillerQuiz, deverrouillerQuiz };

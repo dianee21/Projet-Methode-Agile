@@ -114,6 +114,18 @@ async function publishQuiz(quizId, enseignantId) {
   return result.affectedRows === 1;
 }
 
+ // Retirer la publication d'un quiz (publié -> brouillon)
+async function unpublishQuiz(quizId, enseignantId) {
+  const [result] = await pool.execute(
+    `UPDATE quiz
+     SET statut = 'brouillon', en_modification_depuis = NULL
+     WHERE id = ? AND enseignant_id = ? AND statut = 'publie'`,
+    [quizId, enseignantId]
+  );
+
+  return result.affectedRows === 1;
+}
+
 async function updateQuiz(quizId, enseignantId, titre, description, questions) {
   if (!questions) {
     const [result] = await pool.execute(
@@ -253,6 +265,6 @@ async function deleteQuiz(quizId, enseignantId) {
 
 module.exports = {
   createQuiz, findQuizById, findQuizzesByEnseignant, verifierBonneReponse, addQuestion, findQuestionsByQuiz,
-    publishQuiz, deleteQuiz, findPublishedQuizzes, findPublishedQuiz, findQuestionsForStudent, updateQuiz,
+    publishQuiz, unpublishQuiz, deleteQuiz, findPublishedQuizzes, findPublishedQuiz, findQuestionsForStudent, updateQuiz,
     lockQuiz, unlockQuiz, MAX_REPONSES
 };

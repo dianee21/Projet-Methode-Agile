@@ -154,23 +154,129 @@ function creerBoutonsQuiz(quiz, carte) {
 
     actions.append(boutonModifier, boutonSupprimer);
 
-    // afficher le bouton Publier seulement pour les brouillons
+    // Afficher Publier ou Retirer la publication selon le statut
+    const boutonPublication = document.createElement('button');
+    boutonPublication.type = 'button';
+    boutonPublication.classList.add('bouton-publier');
+
     if (quiz.statut === 'brouillon') {
-        const boutonPublier = document.createElement('button');
-        boutonPublier.type = 'button';
-        boutonPublier.classList.add('bouton-publier');
-        boutonPublier.textContent = 'Publier';
-    
-        boutonPublier.addEventListener('click', () => {
-            publierQuiz(quiz.id, boutonPublier);
+        boutonPublication.textContent = 'Publier';
+
+        boutonPublication.addEventListener('click', () => {
+            afficherConfirmationPublication(quiz, boutonPublication);
         });
-    
-        actions.appendChild(boutonPublier);
+    } else if (quiz.statut === 'publie') {
+        boutonPublication.textContent = 'Retirer la publication';
+
+        boutonPublication.addEventListener('click', () => {
+            afficherConfirmationRetrait(quiz, boutonPublication);
+        });
+    }
+
+    if (quiz.statut === 'brouillon' || quiz.statut === 'publie') {
+        actions.appendChild(boutonPublication);
     }
 
     return actions;
 }
 
+function afficherConfirmationPublication(quiz, boutonPublier) {
+    const fenetre = document.createElement('dialog');
+    fenetre.classList.add('fenetre-confirmation');
+
+    const question = document.createElement('h2');
+    question.textContent = 'Voulez-vous publier ce quiz ?';
+
+    const nomQuiz = document.createElement('p');
+    nomQuiz.classList.add('nom-quiz-fenetre');
+    nomQuiz.textContent = `« ${quiz.titre} »`;
+
+    const avertissement = document.createElement('p');
+    avertissement.textContent = 'Ce quiz sera accessible aux étudiants.';
+
+    const actions = document.createElement('div');
+    actions.classList.add('actions-fenetre');
+
+    const boutonOui = document.createElement('button');
+    boutonOui.type = 'button';
+    boutonOui.classList.add('bouton-publier');
+    boutonOui.textContent = 'Oui, publier';
+
+    boutonOui.addEventListener('click', async () => {
+        boutonOui.disabled = true;
+
+        const succes = await publierQuiz(quiz.id, boutonPublier);
+
+        if (succes) {
+            fenetre.close();
+        } else {
+            boutonOui.disabled = false;
+        }
+    });
+
+    const boutonNon = document.createElement('button');
+    boutonNon.type = 'button';
+    boutonNon.classList.add('bouton-annuler');
+    boutonNon.textContent = 'Non';
+    boutonNon.addEventListener('click', () => fenetre.close());
+
+    actions.append(boutonOui, boutonNon);
+    fenetre.append(question, nomQuiz, avertissement, actions);
+
+    fenetre.addEventListener('close', () => fenetre.remove());
+
+    document.body.appendChild(fenetre);
+    fenetre.showModal();
+}
+
+function afficherConfirmationRetrait(quiz, boutonPublication) {
+    const fenetre = document.createElement('dialog');
+    fenetre.classList.add('fenetre-confirmation');
+
+    const question = document.createElement('h2');
+    question.textContent = 'Voulez-vous retirer la publication de ce quiz ?';
+
+    const nomQuiz = document.createElement('p');
+    nomQuiz.classList.add('nom-quiz-fenetre');
+    nomQuiz.textContent = `« ${quiz.titre} »`;
+
+    const avertissement = document.createElement('p');
+    avertissement.textContent = 'Ce quiz ne sera plus accessible aux étudiants.';
+
+    const actions = document.createElement('div');
+    actions.classList.add('actions-fenetre');
+
+    const boutonOui = document.createElement('button');
+    boutonOui.type = 'button';
+    boutonOui.classList.add('bouton-publier');
+    boutonOui.textContent = 'Oui, retirer';
+
+    boutonOui.addEventListener('click', async () => {
+        boutonOui.disabled = true;
+
+        const succes = await retirerPublicationQuiz(quiz.id, boutonPublication);
+
+        if (succes) {
+            fenetre.close();
+        } else {
+            boutonOui.disabled = false;
+        }
+    });
+
+    const boutonNon = document.createElement('button');
+    boutonNon.type = 'button';
+    boutonNon.classList.add('bouton-annuler');
+    boutonNon.textContent = 'Non';
+    boutonNon.addEventListener('click', () => fenetre.close());
+
+    actions.append(boutonOui, boutonNon);
+    fenetre.append(question, nomQuiz, avertissement, actions);
+
+    fenetre.addEventListener('close', () => fenetre.remove());
+
+    document.body.appendChild(fenetre);
+    fenetre.showModal();
+}
 
 // Publier un quiz
 async function publierQuiz(quizId, bouton) {
@@ -183,7 +289,7 @@ async function publierQuiz(quizId, bouton) {
 
         if (response.status === 401 || response.status === 403) {
             window.location.href = '/html/login.html';
-            return;
+            return false;
         }
 
         if (!response.ok) {
@@ -192,11 +298,43 @@ async function publierQuiz(quizId, bouton) {
 
         // Actualiser la liste pour afficher le statut Publié
         await afficherMesQuiz();
+        return true;
 
     } catch (error) {
         console.error(error);
         alert('Impossible de publier le quiz.');
         bouton.disabled = false;
+        return false;
+    }
+}
+
+async function retirerPublicationQuiz(quizId, bouton) {
+    bouton.disabled = true;
+
+    try {
+        const response = await fetch(`/api/quiz/${quizId}/depublier`, {
+            method: 'PATCH'
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = '/html/login.html';
+            return false;
+        }
+
+        if (!response.ok) {
+            throw new Error('Impossible de retirer la publication du quiz.');
+        }
+
+        // Actualiser la liste pour afficher le statut Brouillon
+        await afficherMesQuiz();
+
+        return true;
+
+    } catch (error) {
+        console.error(error);
+        alert('Impossible de retirer la publication du quiz.');
+        bouton.disabled = false;
+        return false;
     }
 }
 
