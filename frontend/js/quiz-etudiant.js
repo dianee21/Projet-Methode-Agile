@@ -81,21 +81,81 @@ async function chargerQuiz() {
 
 chargerQuiz();
 
-// Sprint 3 - Verifier si l'etudiant a repondu a toutes les questions.
+// Étudiant confirme qu'il a terminé le quiz
+function afficherConfirmationQuiz() {
+    const fenetre = document.createElement('dialog');
+    fenetre.classList.add('fenetre-confirmation');
 
-document.getElementById('terminerQuiz').addEventListener('click', async () => {
+    const question = document.createElement('h2');
+    question.textContent = 'Voulez-vous terminer ce quiz ?';
+
+    const nomQuiz = document.createElement('p');
+    nomQuiz.classList.add('nom-quiz-fenetre');
+    nomQuiz.textContent = `« ${titreQuiz.textContent} »`;
+
+    const avertissement = document.createElement('p');
+    avertissement.textContent = 'Vos réponses seront envoyées et enregistrées.';
+
+    const actions = document.createElement('div');
+    actions.classList.add('actions-fenetre');
+
+    const boutonOui = document.createElement('button');
+    boutonOui.type = 'button';
+    boutonOui.classList.add('bouton-publier');
+    boutonOui.textContent = 'Oui, terminer';
+
+    boutonOui.addEventListener('click', async () => {
+        boutonOui.disabled = true;
+
+        const succes = await soumettreQuiz();
+
+        if (succes) {
+            fenetre.close();
+        } else {
+            boutonOui.disabled = false;
+        }
+    });
+
+    const boutonNon = document.createElement('button');
+    boutonNon.type = 'button';
+    boutonNon.classList.add('bouton-annuler');
+    boutonNon.textContent = 'Non';
+    boutonNon.addEventListener('click', () => fenetre.close());
+
+    actions.append(boutonOui, boutonNon);
+    fenetre.append(question, nomQuiz, avertissement, actions);
+
+    fenetre.addEventListener('close', () => fenetre.remove());
+
+    document.body.appendChild(fenetre);
+    fenetre.showModal();
+}
+
+
+ // Vérifier que l'étudiant a répondu à toutes les questions
+document.getElementById('terminerQuiz').addEventListener('click', () => {
     const questionsManquantes = questionsSansReponse();
 
     if (questionsManquantes.length > 0) {
         etatQuiz.textContent = `Il reste ${questionsManquantes.length} question(s) sans reponse.`;
-        questionsManquantes[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        questionsManquantes[0].scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
         return;
     }
 
+    etatQuiz.textContent = '';
+    afficherConfirmationQuiz();
+});
+
+
+
+async function soumettreQuiz() {
     // Récupérer l'identifiant du quiz
     const id = new URLSearchParams(window.location.search).get('id');
 
-    // Récupérer les réponses sélectionnées par l'étudiant
+    // Récupérer les réponses sélectionnées
     const reponses = [];
 
     document.querySelectorAll('.carte-question').forEach(carte => {
@@ -122,7 +182,7 @@ document.getElementById('terminerQuiz').addEventListener('click', async () => {
 
         if (response.status === 401 || response.status === 403) {
             window.location.replace('/html/login.html');
-            return;
+            return false;
         }
 
         if (!response.ok) {
@@ -136,12 +196,15 @@ document.getElementById('terminerQuiz').addEventListener('click', async () => {
             nombreQuestions: reponses.length
         }));
 
-        // Rediriger seulement si les réponses sont enregistrées
+        // Rediriger uniquement après l'enregistrement réussi
         window.location.href = '/html/confirmation-quiz.html';
+
+        return true;
 
     } catch (erreur) {
         console.error(erreur);
         etatQuiz.textContent = erreur.message;
         bouton.disabled = false;
+        return false;
     }
-});
+}
