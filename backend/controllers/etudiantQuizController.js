@@ -29,6 +29,10 @@ async function voirQuizPublie(req, res, next) {
   try {
     const quiz = await quizModel.findPublishedQuiz(quizId);
     if (!quiz) return res.status(404).json({ message: "Ce quiz n'est pas disponible." });
+    // Je bloque le quiz si l'étudiant l'a déjà soumis (même après un rafraîchissement ou une reconnexion).
+    if (await soumissionModel.aDejaSoumis(req.session.userId, quizId)) {
+      return res.status(409).json({ message: 'Vous avez déjà soumis ce quiz.' });
+    }
     const questions = await quizModel.findQuestionsForStudent(quizId);
     return res.json({ quiz, questions });
   } catch (error) {
@@ -58,6 +62,13 @@ async function soumettreQuiz(req, res, next) {
             });
         }
 
+        // Une seule tentative : refuser si l'étudiant a déjà soumis ce quiz
+        if (await soumissionModel.aDejaSoumis(req.session.userId, quizId)) {
+            return res.status(409).json({
+                message: 'Vous avez déjà soumis ce quiz.'
+            });
+        }
+
         // Enregistrer la soumission de l'étudiant connecté
         const soumissionId = await soumissionModel.enregistrerSoumission(
             req.session.userId,
@@ -71,8 +82,9 @@ async function soumettreQuiz(req, res, next) {
         });
 
     } catch (error) {
-        if (error.status === 400) {
-            return res.status(400).json({ message: error.message });
+        // 400 = réponses invalides, 409 = quiz déjà soumis (une seule tentative)
+        if (error.status === 400 || error.status === 409) {
+            return res.status(error.status).json({ message: error.message });
         }
 
         return next(error);

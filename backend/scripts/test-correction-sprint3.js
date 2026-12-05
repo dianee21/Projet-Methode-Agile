@@ -3,6 +3,9 @@
 // Exécution : node scripts/test-correction-sprint3.js
 const pool = require('../config/db');
 const quizModel = require('../models/quizModel');
+
+// La liste des quiz cache ceux que l'étudiant a déjà soumis : 0 = un étudiant qui n'a rien soumis
+const AUCUN_ETUDIANT = 0;
 const soumissionModel = require('../models/soumissionModel');
 
 let reussis = 0;
@@ -41,7 +44,7 @@ const VRAI_FAUX = [
 
     // 3. Pendant que Farid est dans « Modifier », l'étudiant a pas accès au quiz
     await quizModel.lockQuiz(quizId, farid.id);
-    verifier("en modification : le quiz n'est plus dans la liste de l'étudiant", !(await quizModel.findPublishedQuizzes()).some((q) => q.id === quizId));
+    verifier("en modification : le quiz n'est plus dans la liste de l'étudiant", !(await quizModel.findPublishedQuizzes(AUCUN_ETUDIANT)).some((q) => q.id === quizId));
     verifier("en modification : l'étudiant ne peut pas ouvrir le quiz", (await quizModel.findPublishedQuiz(quizId)) === null);
     verifier("en modification : l'étudiant ne reçoit aucune question", (await quizModel.findQuestionsForStudent(quizId)).length === 0);
     await pool.query('UPDATE quiz SET en_modification_depuis = NOW() - INTERVAL 31 MINUTE WHERE id = ?', [quizId]);
