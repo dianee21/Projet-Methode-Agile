@@ -95,12 +95,16 @@ CREATE TABLE IF NOT EXISTS soumissions (
 ) ENGINE=InnoDB;
 
 -- Table des réponses soumises par les étudiants
+-- Sprint 4 : une seule réponse par question dans une soumission (UNIQUE)
+-- Base déjà créée ? Exécuter une fois dans phpMyAdmin :
+--   ALTER TABLE reponses_etudiants ADD UNIQUE KEY uq_reponses_etudiants_question (soumission_id, question_id);
 CREATE TABLE IF NOT EXISTS reponses_etudiants (
   id               INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   soumission_id    INT UNSIGNED  NOT NULL,
   question_id      INT UNSIGNED  NOT NULL,
   reponse_id       INT UNSIGNED  NOT NULL,
   PRIMARY KEY (id),
+  UNIQUE KEY uq_reponses_etudiants_question (soumission_id, question_id),
   CONSTRAINT fk_reponses_etudiants_soumission FOREIGN KEY (soumission_id) REFERENCES soumissions (id) ON DELETE CASCADE,
   CONSTRAINT fk_reponses_etudiants_question FOREIGN KEY (question_id) REFERENCES questions (id) ON DELETE CASCADE,
   CONSTRAINT fk_reponses_etudiants_reponse FOREIGN KEY (reponse_id) REFERENCES reponses (id) ON DELETE CASCADE
