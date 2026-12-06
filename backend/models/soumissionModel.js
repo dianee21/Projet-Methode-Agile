@@ -10,7 +10,7 @@ async function enregistrerSoumission(etudiantId, quizId, reponses) {
 
         // Récupérer les questions et les choix du quiz
         const [choix] = await connexion.execute(
-            `SELECT q.id AS question_id, r.id AS reponse_id
+            `SELECT q.id AS question_id, r.id AS reponse_id, r.est_correcte
              FROM questions q
              LEFT JOIN reponses r ON r.question_id = q.id
              WHERE q.quiz_id = ?`,
@@ -21,12 +21,12 @@ async function enregistrerSoumission(etudiantId, quizId, reponses) {
 
         for (const choixPossible of choix) {
             if (!questions.has(choixPossible.question_id)) {
-                questions.set(choixPossible.question_id, new Set());
+                questions.set(choixPossible.question_id, new Map());
             }
 
             if (choixPossible.reponse_id !== null) {
                 questions.get(choixPossible.question_id)
-                    .add(choixPossible.reponse_id);
+                    .set(choixPossible.reponse_id, choixPossible.est_correcte === 1);
             }
         }
 
@@ -38,6 +38,7 @@ async function enregistrerSoumission(etudiantId, quizId, reponses) {
         }
 
         const questionsRepondues = new Set();
+        let score = 0;
 
         for (const reponse of reponses) {
             if (!reponse ||
@@ -51,13 +52,21 @@ async function enregistrerSoumission(etudiantId, quizId, reponses) {
             }
 
             questionsRepondues.add(reponse.questionId);
+            
+            const estCorrecte = questions.get(reponse.questionId).get(reponse.reponseId);
+            if (estCorrecte){
+                score += 1;
+            }
         }
+
+        const totalQuestions = questions.size;
+        const pourcentage = (score / totalQuestions) * 100;
 
         // Créer la soumission
         const [resultat] = await connexion.execute(
-            `INSERT INTO soumissions (etudiant_id, quiz_id)
-             VALUES (?, ?)`,
-            [etudiantId, quizId]
+            `INSERT INTO soumissions (etudiant_id, quiz_id, score, total_questions)
+             VALUES (?, ?, ?, ?)`,
+            [etudiantId, quizId, score, totalQuestions]
         );
 
         const soumissionId = resultat.insertId;
@@ -99,4 +108,17 @@ async function aDejaSoumis(etudiantId, quizId) {
     return lignes.length > 0;
 }
 
-module.exports = { enregistrerSoumission, aDejaSoumis };
+async function listerResultatsQuiz(quizId, enseignantId) {
+    const [lignes] = await pool.execute(
+        `SELECT u.nom_utilisateur, u.prenom, u.nom, s.score, s.total_questions
+        FROM soumissions s
+        JOIN users u ON u.id = s.etudiant_id
+        JOIN quiz q ON q.id = s.quiz_id
+        WHERE s.quiz_id = ? AND q.enseignant_id = ?
+        ORDER BY u.nom, u.prenom, u.nom_utilisateur`,
+        [quizId, enseignantId]
+    );
+return lignes;
+}
+
+module.exports = { enregistrerSoumission, aDejaSoumis, listerResultatsQuiz };

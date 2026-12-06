@@ -93,6 +93,8 @@ CREATE TABLE IF NOT EXISTS soumissions (
   etudiant_id      INT UNSIGNED  NOT NULL,
   quiz_id          INT UNSIGNED  NOT NULL,
   date_soumission  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  score            INT UNSIGNED NULL,
+  total_questions  INT UNSIGNED NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_soumissions_etudiant_quiz (etudiant_id, quiz_id),
   CONSTRAINT fk_soumissions_etudiant FOREIGN KEY (etudiant_id) REFERENCES users (id) ON DELETE CASCADE,

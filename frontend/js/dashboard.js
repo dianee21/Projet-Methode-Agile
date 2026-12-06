@@ -152,7 +152,16 @@ function creerBoutonsQuiz(quiz, carte) {
     boutonSupprimer.textContent = 'Supprimer';
     boutonSupprimer.addEventListener('click', () => afficherConfirmation(quiz, carte));
 
-    actions.append(boutonModifier, boutonSupprimer);
+    const boutonResultats = document.createElement('button');
+    boutonResultats.type = 'button';
+    boutonResultats.classList.add('bouton-modifier');
+    boutonResultats.textContent = 'Résultats';
+
+    boutonResultats.addEventListener('click', () => {
+        window.location.href = `/html/resultats-quiz.html?id=${quiz.id}`;
+    });
+
+    actions.append(boutonModifier, boutonSupprimer, boutonResultats);
 
     // Afficher Publier ou Retirer la publication selon le statut
     const boutonPublication = document.createElement('button');
