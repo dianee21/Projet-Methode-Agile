@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Résultats du quiz</title>
+        <link rel="stylesheet" href="../css/dashboard.css">
+    </head>
+    <body>
+        <main class="contenu">
+            <section class="section-quiz">
+                <a href="/html/dashboard.html">Retour au tableau de bord</a>
+
+                <h1 id="titreQuiz">Résultats du quiz</h1>
+                <p>Moyenne de la classe: <strong id="moyenne">-</strong></p>
+                <p id="messageResultats" role="status"></p>
+                <h2>Étudiants ayant réussi le quiz (60% ou plus)</h2>
+
+                <table class="table-resultats">
+                    <thead>
+                        <tr>
+                            <th scope="col">Étudiant</th>
+                            <th scope="col">Score</th>
+                            <th scope="col">Bonnes réponses</th>
+                            <th scope="col">Mauvaises réponses</th>
+                            <th scope="col">Pourcentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listeResultats"></tbody>
+                </table>
+
+                <h2>Tous les résultats</h2>
+
+                <table class="table-resultats">
+                    <thead>
+                        <tr>
+                            <th scope="col">Étudiant</th>
+                            <th scope="col">Score</th>
+                            <th scope="col">Bonnes réponses</th>
+                            <th scope="col">Mauvaises réponses</th>
+                            <th scope="col">Pourcentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listeTousResultats"></tbody>
+                </table>
+            </section>
+        </main>
+        <script src="../js/resultats-quiz.js"></script>
+    </body>
+</html>

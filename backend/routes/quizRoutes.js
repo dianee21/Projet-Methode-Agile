@@ -1,10 +1,11 @@
 const express = require('express');
 const { requireAuth } = require('../middleware/requireAuth');
 const { requireRole } = require('../middleware/requireRole');
-const { getMesQuiz, publierQuiz, retirerPublicationQuiz, modifierQuiz, supprimerQuiz, verrouillerQuiz, deverrouillerQuiz } = require('../controllers/quizController');
+const { getMesQuiz, publierQuiz, retirerPublicationQuiz, modifierQuiz, supprimerQuiz, verrouillerQuiz, deverrouillerQuiz, getResultatsQuiz } = require('../controllers/quizController');
 
 const router = express.Router();
 router.get('/', requireAuth, getMesQuiz);   // afficher les quiz de l'enseignant connecté
+router.get('/:quizId/resultats', requireAuth, requireRole('enseignant'), getResultatsQuiz);
 router.patch('/:quizId/publier', requireAuth, requireRole('enseignant'), publierQuiz);   // publier un quiz (bouton Publier)
 
 router.put('/:quizId', requireAuth, requireRole('enseignant'), modifierQuiz);         // modifier un quiz (bouton Modifier)

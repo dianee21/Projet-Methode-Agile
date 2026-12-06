@@ -428,3 +428,15 @@ body::before {
 .lien-retour:hover {
     text-decoration: underline;
 }
+
+.table-resultats {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-resultats th,
+.table-resultats td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid #ddd;
+}

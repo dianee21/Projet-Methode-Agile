@@ -1,0 +1,65 @@
+async function chargerResultats(){
+    const quizId = new URLSearchParams(window.location.search).get('id');
+    const message = document.getElementById('messageResultats');
+
+    if (!quizId || !/^[1-9]\d*$/.test(quizId)) {
+        message.textContent = 'Identifiant du quiz invalide. ';
+        return;
+    }
+
+    try {
+        const reponse = await fetch(`/api/quiz/${quizId}/resultats`);
+
+        if (reponse.status === 401) {
+            window.location.href = '/html/login.html';
+            return;
+        }
+
+        const donnees = await reponse.json();
+
+        if (!reponse.ok) {
+            message.textContent = donnees.message || 'Impossible de charger les résultats. ';
+            return;
+        }
+
+        document.getElementById('titreQuiz').textContent = `Résultats du quiz - ${donnees.titre}`;
+        document.getElementById('moyenne').textContent = donnees.moyenne === null
+            ? '-'
+            : `${donnees.moyenne.toFixed(2)} %`;
+
+        const liste = document.getElementById('listeResultats');
+        const reussites = donnees.resultats.filter(resultat => resultat.pourcentage >= 60);
+
+        if (reussites.length === 0) {
+            message.textContent = "Aucun étudiant n'a obtenu 60% ou plus.";
+        }
+
+        const listeTous = document.getElementById('listeTousResultats');
+
+        for (const resultat of reussites) {
+            ajouterLigneResultat(liste, resultat);
+        }
+
+        for (const resultat of donnees.resultats) {
+            ajouterLigneResultat(listeTous, resultat);
+        }
+
+    } catch (erreur) {
+        message.textContent = 'Impossible de charger les résultats. ';
+        console.error(erreur);
+    }
+    
+}
+
+function ajouterLigneResultat(liste, resultat) {
+    const nom = [resultat.prenom, resultat.nom].filter(Boolean).join(' ');
+    const ligne = liste.insertRow();
+
+    ligne.insertCell().textContent = nom || resultat.nom_utilisateur;
+    ligne.insertCell().textContent = `${resultat.score} / ${resultat.total}`;
+    ligne.insertCell().textContent = resultat.score;
+    ligne.insertCell().textContent = resultat.total - resultat.score;
+    ligne.insertCell().textContent = `${resultat.pourcentage.toFixed(2)} %`;
+}
+
+chargerResultats();

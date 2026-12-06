@@ -1,5 +1,6 @@
-const { findQuizzesByEnseignant, publishQuiz, unpublishQuiz, updateQuiz, deleteQuiz, lockQuiz, unlockQuiz } = require('../models/quizModel');
+const { findQuizzesByEnseignant, publishQuiz, unpublishQuiz, updateQuiz, deleteQuiz, lockQuiz, unlockQuiz, findQuizById } = require('../models/quizModel');
 const { validateQuestion } = require('../validators/questionValidator');
+const { listerResultatsQuiz } = require('../models/soumissionModel');
 
 // récupérer la liste des quiz de l'enseignant connecté
 async function getMesQuiz(req, res, next) {
@@ -166,4 +167,38 @@ async function deverrouillerQuiz(req, res, next) {
     }
 }
 
-module.exports = { getMesQuiz, publierQuiz, retirerPublicationQuiz, modifierQuiz, supprimerQuiz, verrouillerQuiz, deverrouillerQuiz };
+async function getResultatsQuiz(req, res, next) {
+    const quizId = lireQuizId(req);
+
+    if (quizId === null) {
+        return res.status(400).json({ message : 'Identifiant du quiz invalide. '})
+    }
+
+    try {
+        const enseignantId = req.session.userId;
+        const quiz = await findQuizById(quizId, enseignantId);
+
+        if (!quiz) {
+            return res.status(404).json({ message: 'Quiz introuvable. '});
+        }
+
+        const lignes = await listerResultatsQuiz(quizId, enseignantId);
+        const resultats = lignes
+            .filter(ligne => ligne.score !== null && ligne.total_questions > 0)
+            .map(ligne => ({
+                ...ligne,
+                pourcentage: (ligne.score / ligne.total_questions) * 100
+            }));
+
+        const moyenne = resultats.length > 0
+            ? resultats.reduce((somme, ligne) => somme + ligne.pourcentage, 0) / resultats.length
+            : null;
+
+            return res.json({ titre: quiz.titre, resultats, moyenne});
+    } catch (erreur) {
+        return next(erreur);
+    }
+    
+}
+
+module.exports = { getMesQuiz, publierQuiz, retirerPublicationQuiz, modifierQuiz, supprimerQuiz, verrouillerQuiz, deverrouillerQuiz, getResultatsQuiz };
