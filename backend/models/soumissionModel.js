@@ -77,10 +77,26 @@ async function enregistrerSoumission(etudiantId, quizId, reponses) {
 
     } catch (error) {
         await connexion.rollback();
+
+        // Une seule tentative : la base refuse une 2e soumission (UNIQUE etudiant_id + quiz_id)
+        if (error.code === 'ER_DUP_ENTRY') {
+            const erreur = new Error('Vous avez déjà soumis ce quiz.');
+            erreur.status = 409;
+            throw erreur;
+        }
         throw error;
     } finally {
         connexion.release();
     }
 }
 
-module.exports = { enregistrerSoumission };
+// Vérifier si l'étudiant a déjà soumis ce quiz (une seule tentative)
+async function aDejaSoumis(etudiantId, quizId) {
+    const [lignes] = await pool.execute(
+        'SELECT 1 FROM soumissions WHERE etudiant_id = ? AND quiz_id = ? LIMIT 1',
+        [etudiantId, quizId]
+    );
+    return lignes.length > 0;
+}
+
+module.exports = { enregistrerSoumission, aDejaSoumis };

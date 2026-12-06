@@ -51,6 +51,13 @@ async function chargerQuiz() {
             return;
         }
 
+        // Une seule tentative : le quiz a déjà été soumis
+        if (reponse.status === 409) {
+            const data = await reponse.json();
+            etatQuiz.textContent = data.message;
+            return;
+        }
+
         if (!reponse.ok) {
             throw new Error('Erreur lors du chargement du quiz.');
         }

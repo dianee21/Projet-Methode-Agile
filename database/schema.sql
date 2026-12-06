@@ -84,23 +84,32 @@ CREATE TABLE IF NOT EXISTS reponses (
 -- Base déjà créée ? Exécuter une fois dans phpMyAdmin (onglet SQL) :
 --   DROP TABLE IF EXISTS reponses_etudiants, soumissions;
 --   puis les 2 CREATE TABLE ci-dessous
+-- Sprint 4 : une seule tentative par étudiant et par quiz (UNIQUE etudiant_id + quiz_id)
+-- Base déjà créée ? Exécuter une fois (la 1re ligne efface les soumissions en double, garde la première) :
+--   DELETE s1 FROM soumissions s1 JOIN soumissions s2 ON s1.etudiant_id = s2.etudiant_id AND s1.quiz_id = s2.quiz_id AND s1.id > s2.id;
+--   ALTER TABLE soumissions ADD UNIQUE KEY uq_soumissions_etudiant_quiz (etudiant_id, quiz_id);
 CREATE TABLE IF NOT EXISTS soumissions (
   id               INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   etudiant_id      INT UNSIGNED  NOT NULL,
   quiz_id          INT UNSIGNED  NOT NULL,
   date_soumission  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
+  UNIQUE KEY uq_soumissions_etudiant_quiz (etudiant_id, quiz_id),
   CONSTRAINT fk_soumissions_etudiant FOREIGN KEY (etudiant_id) REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT fk_soumissions_quiz FOREIGN KEY (quiz_id) REFERENCES quiz (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Table des réponses soumises par les étudiants
+-- Sprint 4 : une seule réponse par question dans une soumission (UNIQUE)
+-- Base déjà créée ? Exécuter une fois dans phpMyAdmin :
+--   ALTER TABLE reponses_etudiants ADD UNIQUE KEY uq_reponses_etudiants_question (soumission_id, question_id);
 CREATE TABLE IF NOT EXISTS reponses_etudiants (
   id               INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   soumission_id    INT UNSIGNED  NOT NULL,
   question_id      INT UNSIGNED  NOT NULL,
   reponse_id       INT UNSIGNED  NOT NULL,
   PRIMARY KEY (id),
+  UNIQUE KEY uq_reponses_etudiants_question (soumission_id, question_id),
   CONSTRAINT fk_reponses_etudiants_soumission FOREIGN KEY (soumission_id) REFERENCES soumissions (id) ON DELETE CASCADE,
   CONSTRAINT fk_reponses_etudiants_question FOREIGN KEY (question_id) REFERENCES questions (id) ON DELETE CASCADE,
   CONSTRAINT fk_reponses_etudiants_reponse FOREIGN KEY (reponse_id) REFERENCES reponses (id) ON DELETE CASCADE

@@ -3,6 +3,9 @@
 const pool = require('../config/db');
 const quizModel = require('../models/quizModel');
 
+// La liste des quiz cache ceux que l'étudiant a déjà soumis : 0 = un étudiant qui n'a rien soumis
+const AUCUN_ETUDIANT = 0;
+
 let reussis = 0;
 let echoues = 0;
 function verifier(nom, ok) {
@@ -31,7 +34,7 @@ function verifier(nom, ok) {
     verifier('le nouveau quiz est en brouillon', (await quizModel.findQuizById(quizId, farid.id)).statut === 'brouillon');
 
     // 2. Brouillon : l'étudiant ne voit rien
-    verifier("le brouillon n'est pas dans la liste de l'étudiant", !(await quizModel.findPublishedQuizzes()).some((q) => q.id === quizId));
+    verifier("le brouillon n'est pas dans la liste de l'étudiant", !(await quizModel.findPublishedQuizzes(AUCUN_ETUDIANT)).some((q) => q.id === quizId));
     verifier("l'étudiant ne peut pas ouvrir le brouillon", (await quizModel.findPublishedQuiz(quizId)) === null);
     verifier("l'étudiant ne reçoit aucune question du brouillon", (await quizModel.findQuestionsForStudent(quizId)).length === 0);
 
@@ -46,7 +49,7 @@ function verifier(nom, ok) {
     verifier('publier 2 fois est refusé', !(await quizModel.publishQuiz(quizId, farid.id)));
 
     // 5. L'étudiant voit le quiz publié et ses questions
-    const liste = await quizModel.findPublishedQuizzes();
+    const liste = await quizModel.findPublishedQuizzes(AUCUN_ETUDIANT);
     verifier("le quiz est dans la liste de l'étudiant", liste.some((q) => q.id === quizId && q.enseignant === 'Farid'));
     verifier('le quiz vide reste caché', !liste.some((q) => q.id === quizVideId));
     verifier("l'étudiant peut ouvrir le quiz", (await quizModel.findPublishedQuiz(quizId)) !== null);
