@@ -197,10 +197,15 @@ async function soumettreQuiz() {
             throw new Error(data.message || 'Impossible de soumettre le quiz.');
         }
 
+        const note = await response.json();
+
         // Conserver les informations pour la page de confirmation
         sessionStorage.setItem('confirmationQuiz', JSON.stringify({
             titre: titreQuiz.textContent,
-            nombreQuestions: reponses.length
+            nombreQuestions: reponses.length,
+            score: note.score,
+            total: note.total,
+            pourcentage: note.pourcentage
         }));
 
         // Rediriger uniquement après l'enregistrement réussi

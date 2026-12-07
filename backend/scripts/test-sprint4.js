@@ -49,7 +49,7 @@ async function codeErreur(action) {
     verifier("l'étudiant n'a encore rien soumis", !(await soumissionModel.aDejaSoumis(etudiant.id, quizId)));
 
     // 3. L'étudiant soumet : la tentative et ses 2 réponses sont enregistrées
-    const soumissionId = await soumissionModel.enregistrerSoumission(etudiant.id, quizId, choix);
+    const { soumissionId } = await soumissionModel.enregistrerSoumission(etudiant.id, quizId, choix);
     const [enregistrees] = await pool.query(
       'SELECT question_id, reponse_id FROM reponses_etudiants WHERE soumission_id = ? ORDER BY question_id',
       [soumissionId]
@@ -65,8 +65,11 @@ async function codeErreur(action) {
     const [[{ nb }]] = await pool.query(
       'SELECT COUNT(*) AS nb FROM soumissions WHERE etudiant_id = ? AND quiz_id = ?', [etudiant.id, quizId]);
     verifier('il reste une seule tentative dans la base', nb === 1);
-    verifier('un autre étudiant peut encore soumettre', Number.isInteger(
-      await soumissionModel.enregistrerSoumission(autreEtudiant.id, quizId, choix)));
+    const autreSoumission = await soumissionModel.enregistrerSoumission(
+      autreEtudiant.id, quizId, choix
+    );
+    verifier('un autre étudiant peut encore soumettre', 
+      Number.isInteger(autreSoumission.soumissionId));
 
     // 5. La base refuse 2 réponses à la même question dans une tentative
     verifier('la base refuse 2 réponses à la même question', (await codeErreur(() => pool.query(
