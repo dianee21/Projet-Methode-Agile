@@ -30,8 +30,10 @@ async function chargerResultats(){
         const liste = document.getElementById('listeResultats');
         const reussites = donnees.resultats.filter(resultat => resultat.pourcentage >= 60);
 
-        if (reussites.length === 0) {
-            message.textContent = "Aucun étudiant n'a obtenu 60% ou plus.";
+        if (donnees.resultats.length === 0) {
+            message.textContent = "Aucun résultat n'est disponible pour ce quiz.";
+        } else if (reussites.length === 0) {
+            message.textContent = "Aucun étudiant n'a obtenu 60% ou plus."
         }
 
         const listeTous = document.getElementById('listeTousResultats');
@@ -54,11 +56,12 @@ async function chargerResultats(){
 function ajouterLigneResultat(liste, resultat) {
     const nom = [resultat.prenom, resultat.nom].filter(Boolean).join(' ');
     const ligne = liste.insertRow();
+    const total = resultat.total_questions ?? resultat.total;
 
     ligne.insertCell().textContent = nom || resultat.nom_utilisateur;
-    ligne.insertCell().textContent = `${resultat.score} / ${resultat.total}`;
+    ligne.insertCell().textContent = `${resultat.score} / ${total}`;
     ligne.insertCell().textContent = resultat.score;
-    ligne.insertCell().textContent = resultat.total - resultat.score;
+    ligne.insertCell().textContent = total - resultat.score;
     ligne.insertCell().textContent = `${resultat.pourcentage.toFixed(2)} %`;
 }
 
