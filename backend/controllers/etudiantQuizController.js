@@ -70,7 +70,7 @@ async function soumettreQuiz(req, res, next) {
         }
 
         // Enregistrer la soumission de l'étudiant connecté
-        const soumissionId = await soumissionModel.enregistrerSoumission(
+        const resultat = await soumissionModel.enregistrerSoumission(
             req.session.userId,
             quizId,
             reponses
@@ -78,7 +78,7 @@ async function soumettreQuiz(req, res, next) {
 
         return res.status(201).json({
             message: 'Quiz soumis avec succès.',
-            soumissionId
+            ...resultat
         });
 
     } catch (error) {

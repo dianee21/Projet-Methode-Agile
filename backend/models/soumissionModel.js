@@ -82,7 +82,7 @@ async function enregistrerSoumission(etudiantId, quizId, reponses) {
         }
 
         await connexion.commit();
-        return soumissionId;
+        return { soumissionId, score, total: totalQuestions, pourcentage };
 
     } catch (error) {
         await connexion.rollback();
