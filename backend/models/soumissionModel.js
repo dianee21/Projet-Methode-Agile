@@ -110,7 +110,7 @@ async function aDejaSoumis(etudiantId, quizId) {
 
 async function listerResultatsQuiz(quizId, enseignantId) {
     const [lignes] = await pool.execute(
-        `SELECT u.nom_utilisateur, u.prenom, u.nom, s.score, s.total_questions
+        `SELECT s.id AS soumission_id, u.nom_utilisateur, u.prenom, u.nom, s.score, s.total_questions
         FROM soumissions s
         JOIN users u ON u.id = s.etudiant_id
         JOIN quiz q ON q.id = s.quiz_id
@@ -145,4 +145,32 @@ async function detailSoumission(soumissionId) {
     return formaterDetails(lignes);
 }
 
-module.exports = { enregistrerSoumission, aDejaSoumis, listerResultatsQuiz, detailSoumission };
+// Récupérer les réponses de tous les étudiants d'un quiz (page résultats de l'enseignant)
+async function listerReponsesQuiz(quizId, enseignantId) {
+    const [lignes] = await pool.execute(
+        `SELECT re.soumission_id, q.enonce, r.texte AS reponse, r.est_correcte
+         FROM reponses_etudiants re
+         JOIN soumissions s ON s.id = re.soumission_id
+         JOIN quiz qz ON qz.id = s.quiz_id
+         JOIN questions q ON q.id = re.question_id
+         JOIN reponses r ON r.id = re.reponse_id
+         WHERE s.quiz_id = ? AND qz.enseignant_id = ?
+         ORDER BY re.soumission_id, q.id`,
+        [quizId, enseignantId]
+    );
+
+    // Regrouper par soumission : { soumissionId: [Q1, Q2...] }
+    const parSoumission = new Map();
+    for (const ligne of lignes) {
+        if (!parSoumission.has(ligne.soumission_id)) {
+            parSoumission.set(ligne.soumission_id, []);
+        }
+        parSoumission.get(ligne.soumission_id).push(ligne);
+    }
+    for (const [soumissionId, lignesSoumission] of parSoumission) {
+        parSoumission.set(soumissionId, formaterDetails(lignesSoumission));
+    }
+    return parSoumission;
+}
+
+module.exports = { enregistrerSoumission, aDejaSoumis, listerResultatsQuiz, detailSoumission, listerReponsesQuiz };

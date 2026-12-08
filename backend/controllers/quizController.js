@@ -1,6 +1,6 @@
 const { findQuizzesByEnseignant, publishQuiz, unpublishQuiz, updateQuiz, deleteQuiz, lockQuiz, unlockQuiz, findQuizById } = require('../models/quizModel');
 const { validateQuestion } = require('../validators/questionValidator');
-const { listerResultatsQuiz } = require('../models/soumissionModel');
+const { listerResultatsQuiz, listerReponsesQuiz } = require('../models/soumissionModel');
 
 // récupérer la liste des quiz de l'enseignant connecté
 async function getMesQuiz(req, res, next) {
@@ -183,11 +183,14 @@ async function getResultatsQuiz(req, res, next) {
         }
 
         const lignes = await listerResultatsQuiz(quizId, enseignantId);
+        // Détail des réponses de chaque étudiant (Q1 = 1, Q2 = 0...)
+        const reponsesParSoumission = await listerReponsesQuiz(quizId, enseignantId);
         const resultats = lignes
             .filter(ligne => ligne.score !== null && ligne.total_questions > 0)
             .map(ligne => ({
                 ...ligne,
-                pourcentage: (ligne.score / ligne.total_questions) * 100
+                pourcentage: (ligne.score / ligne.total_questions) * 100,
+                details: reponsesParSoumission.get(ligne.soumission_id) || []
             }));
 
         const moyenne = resultats.length > 0

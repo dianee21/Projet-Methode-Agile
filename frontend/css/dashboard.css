@@ -440,3 +440,13 @@ body::before {
   text-align: left;
   border-bottom: 1px solid #ddd;
 }
+
+#detailReponses details {
+  margin-bottom: 12px;
+}
+
+#detailReponses summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 600;
+}
