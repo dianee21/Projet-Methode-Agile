@@ -27,14 +27,21 @@ function destroySession(req) {
   });
 }
 // Christine pourra utiliser logout directement dans ses routes
+
 // Je crée une fonction pour déconnecter l'utilisateur
 async function logout(req, res, next) {
   try {
+    // Avant de détruire la session, on rend disponibles les quiz que le prof avait ouverts en modification
+    if (req.session && req.session.userId) {
+      const { unlockAllQuizzes } = require('../models/quizModel');
+      await unlockAllQuizzes(req.session.userId);
+    }
     await destroySession(req); // Je détruis la session de l'utilisateur
     // Je demande au navigateur de supprimer le cookie de session
     res.clearCookie('quiz.sid', { path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' || process.env.SESSION_COOKIE_SECURE === 'true' });
     return res.status(200).json({ message: 'Déconnexion réussie.' }); // Je retourne un message de réussite
   } catch (error) { return next(error); } // Si une erreur arrive je la passe à Express
 }
+
 // Je rends mes fonctions accessibles aux autres fichiers
 module.exports = { startUserSession, destroySession, logout };

@@ -263,8 +263,16 @@ async function deleteQuiz(quizId, enseignantId) {
   return result.affectedRows === 1;
 }
 
+// Déconnexion : rend disponibles tous les quiz que l'enseignant avait ouverts en modification
+async function unlockAllQuizzes(enseignantId) {
+  await pool.execute(
+    'UPDATE quiz SET en_modification_depuis = NULL WHERE enseignant_id = ?',
+    [enseignantId]
+  );
+}
+
 module.exports = {
   createQuiz, findQuizById, findQuizzesByEnseignant, verifierBonneReponse, addQuestion, findQuestionsByQuiz,
     publishQuiz, unpublishQuiz, deleteQuiz, findPublishedQuizzes, findPublishedQuiz, findQuestionsForStudent, updateQuiz,
-    lockQuiz, unlockQuiz, MAX_REPONSES
+    lockQuiz, unlockQuiz, unlockAllQuizzes, MAX_REPONSES
 };
