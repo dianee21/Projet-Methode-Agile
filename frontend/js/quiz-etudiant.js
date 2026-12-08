@@ -205,7 +205,8 @@ async function soumettreQuiz() {
             nombreQuestions: reponses.length,
             score: note.score,
             total: note.total,
-            pourcentage: note.pourcentage
+            pourcentage: note.pourcentage,
+            details: note.details
         }));
 
         // Rediriger uniquement après l'enregistrement réussi

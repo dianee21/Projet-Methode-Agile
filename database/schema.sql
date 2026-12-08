@@ -88,6 +88,9 @@ CREATE TABLE IF NOT EXISTS reponses (
 -- Base déjà créée ? Exécuter une fois (la 1re ligne efface les soumissions en double, garde la première) :
 --   DELETE s1 FROM soumissions s1 JOIN soumissions s2 ON s1.etudiant_id = s2.etudiant_id AND s1.quiz_id = s2.quiz_id AND s1.id > s2.id;
 --   ALTER TABLE soumissions ADD UNIQUE KEY uq_soumissions_etudiant_quiz (etudiant_id, quiz_id);
+-- Sprint 4 : score de l'étudiant (calculé à la soumission : bonnes réponses / nombre de questions)
+-- Base déjà créée ? Exécuter une fois (sinon la soumission plante : « Unknown column 'score' ») :
+--   ALTER TABLE soumissions ADD COLUMN score INT UNSIGNED NULL AFTER date_soumission, ADD COLUMN total_questions INT UNSIGNED NULL AFTER score;
 CREATE TABLE IF NOT EXISTS soumissions (
   id               INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   etudiant_id      INT UNSIGNED  NOT NULL,
