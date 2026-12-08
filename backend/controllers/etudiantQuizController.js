@@ -76,9 +76,13 @@ async function soumettreQuiz(req, res, next) {
             reponses
         );
 
+        // Détail par question pour l'étudiant (Q1 = 1, Q2 = 0...)
+        const details = await soumissionModel.detailSoumission(resultat.soumissionId);
+
         return res.status(201).json({
             message: 'Quiz soumis avec succès.',
-            ...resultat
+            ...resultat,
+            details
         });
 
     } catch (error) {

@@ -121,4 +121,28 @@ async function listerResultatsQuiz(quizId, enseignantId) {
 return lignes;
 }
 
-module.exports = { enregistrerSoumission, aDejaSoumis, listerResultatsQuiz };
+// Détail par question (Q1 = 1, Q2 = 0...) : la réponse donnée et le point obtenu
+function formaterDetails(lignes) {
+    return lignes.map((ligne, index) => ({
+        numero: index + 1,
+        enonce: ligne.enonce,
+        reponse: ligne.reponse,
+        point: ligne.est_correcte === 1 ? 1 : 0
+    }));
+}
+
+// Récupérer le détail d'une soumission, dans l'ordre des questions du quiz
+async function detailSoumission(soumissionId) {
+    const [lignes] = await pool.execute(
+        `SELECT q.enonce, r.texte AS reponse, r.est_correcte
+         FROM reponses_etudiants re
+         JOIN questions q ON q.id = re.question_id
+         JOIN reponses r ON r.id = re.reponse_id
+         WHERE re.soumission_id = ?
+         ORDER BY q.id`,
+        [soumissionId]
+    );
+    return formaterDetails(lignes);
+}
+
+module.exports = { enregistrerSoumission, aDejaSoumis, listerResultatsQuiz, detailSoumission };
